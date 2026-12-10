@@ -1,0 +1,19 @@
+{
+  "name": "amanda-v1-md",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AMANDA-V1-MD WhatsApp bot built with Baileys",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check index.js"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.2.0",
+    "qrcode-terminal": "0.12.0",
+    "mathjs": "14.8.1"
+  }
+}
