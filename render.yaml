@@ -1,0 +1,35 @@
+services:
+  - type: worker
+    name: amanda-v1-md
+    runtime: node
+    plan: starter
+    region: ohio
+    buildCommand: npm install
+    startCommand: npm start
+    disk:
+      name: amanda-session
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: AUTH_DIR
+        value: /var/data/auth
+      - key: DATA_DIR
+        value: /var/data/data
+      - key: BOT_NAME
+        value: AMANDA-V1-MD
+      - key: BOT_PREFIX
+        value: "!"
+      - key: OWNER_NUMBER
+        sync: false
+      - key: PAIRING_NUMBER
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        value: gpt-4.1-mini
+      - key: AI_AUTO_REPLY
+        value: "false"
+      - key: ALLOW_GROUP_AI
+        value: "false"
