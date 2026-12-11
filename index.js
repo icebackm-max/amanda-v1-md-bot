@@ -7,6 +7,8 @@ import { create, all } from 'mathjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import sharp from 'sharp';
+import { registerExtraCommands } from './commands-extra.js';
 
 const math = create(all, { number: 'number', precision: 14 });
 const BOT_NAME = process.env.BOT_NAME || 'AMANDA-V1-MD';
@@ -15,7 +17,8 @@ const AUTH_DIR = process.env.AUTH_DIR || './auth_info';
 const DATA_DIR = process.env.DATA_DIR || './data';
 const OWNER_NUMBER = (process.env.OWNER_NUMBER || '').replace(/\D/g, '');
 const PAIRING_NUMBER = (process.env.PAIRING_NUMBER || '').replace(/\D/g, '');
-const OPENAI_MODEL = process.env.OPENAI_MODEL || 'gpt-4.1-mini';
+const AI_API_KEY = process.env.AI_API_KEY || process.env.OPENAI_API_KEY || '';
+const AI_MODEL = process.env.AI_MODEL || process.env.OPENAI_MODEL || 'gpt-4.1-mini';
 const AI_AUTO_REPLY = process.env.AI_AUTO_REPLY === 'true';
 const ALLOW_GROUP_AI = process.env.ALLOW_GROUP_AI === 'true';
 
@@ -90,15 +93,15 @@ function helpText() {
 }
 
 async function askAI(prompt, context = 'private chat') {
-  if (!process.env.OPENAI_API_KEY) return 'AI is not configured yet. Add OPENAI_API_KEY in Render Environment.';
+  if (!AI_API_KEY) return 'AI is not configured yet. Add AI_API_KEY in Render Environment.';
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
+      Authorization: `Bearer ${AI_API_KEY}`,
       'Content-Type': 'application/json'
     },
     body: JSON.stringify({
-      model: OPENAI_MODEL,
+      model: AI_MODEL,
       temperature: 0.7,
       max_tokens: 700,
       messages: [
@@ -113,7 +116,16 @@ async function askAI(prompt, context = 'private chat') {
   return data.choices?.[0]?.message?.content?.trim() || 'I could not generate a response.';
 }
 
-command('menu help commands', 'Show available commands', async ({ reply }) => reply(helpText()));
+command('menu help commands', 'Show the visual command menu', async ({ sock, chat, message, reply }) => {
+  try {
+    const artwork = await fs.readFile(path.join(process.cwd(), 'assets', 'menu.svg'));
+    const image = await sharp(artwork).png().toBuffer();
+    await sock.sendMessage(chat, { image, caption: helpText() }, { quoted: message });
+  } catch (error) {
+    console.error('[MENU] Could not render menu image:', error);
+    await reply(helpText());
+  }
+});
 command('ping', 'Check bot response time', async ({ reply, started }) => reply(`Pong! ${Date.now() - started} ms`));
 command('alive', 'Check whether the bot is online', async ({ reply }) => reply(`${BOT_NAME} is online and listening.`));
 command('info about', 'Show bot information', async ({ reply }) => reply(`*${BOT_NAME}*\nEngine: Baileys\nNode: ${process.version}\nHost: ${os.platform()} ${os.arch()}\nPrefix: ${PREFIX}\nActive commands: ${new Set([...COMMANDS.keys()]).size}`));
@@ -297,6 +309,8 @@ command('back', 'Clear your AFK status', async ({ sender, reply }) => {
 command('owner', 'Show the configured bot owner', async ({ reply }) => reply(OWNER_NUMBER ? `Owner: +${OWNER_NUMBER}` : 'No owner number configured yet.'));
 command('stats', 'Show basic bot statistics', async ({ reply }) => reply(`Messages processed: ${Object.values(db.counters).reduce((a, b) => a + b, 0)}\nActive command names: ${COMMANDS.size}\nUptime: ${fmtDuration(Date.now() - startedAt)}`));
 command('ai-auto', 'Explain how to enable/disable automatic private AI replies', async ({ reply }) => reply(`Set AI_AUTO_REPLY=true in Render Environment to enable private-chat auto replies. Keep it false to require ${PREFIX}ai. Set ALLOW_GROUP_AI=true only if you want AI commands in groups.`));
+
+registerExtraCommands(command, PREFIX);
 
 let currentSocket;
 let reconnecting = false;
