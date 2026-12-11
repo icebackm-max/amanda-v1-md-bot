@@ -25,9 +25,9 @@ services:
         sync: false
       - key: PAIRING_NUMBER
         sync: false
-      - key: OPENAI_API_KEY
+      - key: AI_API_KEY
         sync: false
-      - key: OPENAI_MODEL
+      - key: AI_MODEL
         value: gpt-4.1-mini
       - key: AI_AUTO_REPLY
         value: "false"
