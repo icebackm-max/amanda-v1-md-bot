@@ -1,0 +1,41 @@
+import crypto from 'node:crypto';
+
+export function registerExtraCommands(command, PREFIX) {
+  const safe = value => String(value ?? '').trim();
+  command('reverse', 'Reverse text', async ({ reply, text }) => reply(text ? [...text].reverse().join('') : `Use: ${PREFIX}reverse your text`));
+  command('upper uppercase', 'Convert text to uppercase', async ({ reply, text }) => reply(text ? text.toLocaleUpperCase() : `Use: ${PREFIX}upper hello`));
+  command('lower lowercase', 'Convert text to lowercase', async ({ reply, text }) => reply(text ? text.toLocaleLowerCase() : `Use: ${PREFIX}lower HELLO`));
+  command('titlecase', 'Convert text to title case', async ({ reply, text }) => reply(text ? text.toLocaleLowerCase().replace(/\b\p{L}/gu, c => c.toLocaleUpperCase()) : `Use: ${PREFIX}titlecase hello world`));
+  command('wordcount', 'Count words in text', async ({ reply, text }) => reply(`Words: ${text.trim() ? text.trim().split(/\s+/u).length : 0}`));
+  command('charcount', 'Count characters in text', async ({ reply, text }) => reply(`Characters: ${[...text].length}`));
+  command('lines', 'Count lines in text', async ({ reply, text }) => reply(`Lines: ${text ? text.split(/\r?\n/u).length : 0}`));
+  command('base64', 'Encode text as Base64', async ({ reply, text }) => reply(text ? Buffer.from(text, 'utf8').toString('base64') : `Use: ${PREFIX}base64 hello`));
+  command('unbase64', 'Decode Base64 text', async ({ reply, text }) => { try { const b = Buffer.from(safe(text), 'base64'); const out = b.toString('utf8'); if (!text || !b.length) throw new Error(); reply(out); } catch { reply('Invalid Base64 input.'); } });
+  command('hex', 'Convert text to hexadecimal', async ({ reply, text }) => reply(text ? Buffer.from(text, 'utf8').toString('hex') : `Use: ${PREFIX}hex hello`));
+  command('unhex', 'Decode hexadecimal text', async ({ reply, text }) => { try { if (!/^(?:[0-9a-f]{2})+$/i.test(text)) throw new Error(); reply(Buffer.from(text, 'hex').toString('utf8')); } catch { reply('Enter an even-length hexadecimal string.'); } });
+  command('binary', 'Convert text to binary', async ({ reply, text }) => reply(text ? [...Buffer.from(text, 'utf8')].map(n => n.toString(2).padStart(8, '0')).join(' ') : `Use: ${PREFIX}binary hello`));
+  command('unbinary', 'Decode binary bytes to text', async ({ reply, text }) => { try { const parts = text.trim().split(/\s+/u); if (!text || parts.some(x => !/^[01]{8}$/.test(x))) throw new Error(); reply(Buffer.from(parts.map(x => parseInt(x, 2))).toString('utf8')); } catch { reply('Use eight-bit binary groups separated by spaces.'); } });
+  command('uuid', 'Generate a UUID', async ({ reply }) => reply(crypto.randomUUID()));
+  command('password', 'Generate a secure random password', async ({ reply, args }) => { const n = Math.max(8, Math.min(64, Number(args[0]) || 18)); const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%*-_'; const bytes = crypto.randomBytes(n); reply(Array.from(bytes, b => chars[b % chars.length]).join('')); });
+  command('random', 'Generate a random integer (optional min max)', async ({ reply, args }) => { let min = Number(args[0] ?? 1), max = Number(args[1] ?? 100); if (!Number.isInteger(min) || !Number.isInteger(max) || max < min || max - min > 1000000000) return reply(`Use: ${PREFIX}random 1 100`); reply(String(crypto.randomInt(min, max + 1))); });
+  command('percent', 'Calculate a percentage of a number: percent value', async ({ reply, args }) => { const p = Number(args[0]), v = Number(args[1]); if (!Number.isFinite(p) || !Number.isFinite(v)) return reply(`Use: ${PREFIX}percent 15 200`); reply(`${p}% of ${v} = ${(p / 100 * v).toLocaleString()}`); });
+  command('tip', 'Calculate a tip: bill percentage', async ({ reply, args }) => { const bill = Number(args[0]), pct = Number(args[1] ?? 10); if (!Number.isFinite(bill) || bill < 0 || !Number.isFinite(pct) || pct < 0) return reply(`Use: ${PREFIX}tip 25 10`); const tip = bill * pct / 100; reply(`Tip: ${tip.toFixed(2)}\nTotal: ${(bill + tip).toFixed(2)}`); });
+  command('c2f', 'Convert Celsius to Fahrenheit', async ({ reply, args }) => { const n = Number(args[0]); reply(Number.isFinite(n) ? `${n}°C = ${(n * 9 / 5 + 32).toFixed(2)}°F` : `Use: ${PREFIX}c2f 25`); });
+  command('f2c', 'Convert Fahrenheit to Celsius', async ({ reply, args }) => { const n = Number(args[0]); reply(Number.isFinite(n) ? `${n}°F = ${((n - 32) * 5 / 9).toFixed(2)}°C` : `Use: ${PREFIX}f2c 77`); });
+  command('km2mi', 'Convert kilometres to miles', async ({ reply, args }) => { const n = Number(args[0]); reply(Number.isFinite(n) ? `${n} km = ${(n * 0.621371).toFixed(3)} mi` : `Use: ${PREFIX}km2mi 10`); });
+  command('mi2km', 'Convert miles to kilometres', async ({ reply, args }) => { const n = Number(args[0]); reply(Number.isFinite(n) ? `${n} mi = ${(n / 0.621371).toFixed(3)} km` : `Use: ${PREFIX}mi2km 10`); });
+  command('kg2lb', 'Convert kilograms to pounds', async ({ reply, args }) => { const n = Number(args[0]); reply(Number.isFinite(n) ? `${n} kg = ${(n * 2.2046226218).toFixed(3)} lb` : `Use: ${PREFIX}kg2lb 70`); });
+  command('lb2kg', 'Convert pounds to kilograms', async ({ reply, args }) => { const n = Number(args[0]); reply(Number.isFinite(n) ? `${n} lb = ${(n / 2.2046226218).toFixed(3)} kg` : `Use: ${PREFIX}lb2kg 150`); });
+  command('slug', 'Create a URL-friendly slug', async ({ reply, text }) => reply(text ? text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') : `Use: ${PREFIX}slug Hello World`));
+  command('clap', 'Add clap emojis between words', async ({ reply, text }) => reply(text ? text.trim().split(/\s+/u).join(' 👏 ') : `Use: ${PREFIX}clap great work`));
+  command('emojify', 'Add a simple emoji accent to text', async ({ reply, text }) => reply(text ? `✨ ${text} ✨` : `Use: ${PREFIX}emojify hello`));
+  command('coinflip', 'Flip a fair coin', async ({ reply }) => reply(crypto.randomInt(0, 2) ? '🪙 Heads' : '🪙 Tails'));
+  command('roll100', 'Roll a number from 1 to 100', async ({ reply }) => reply(`🎲 ${crypto.randomInt(1, 101)}`));
+  command('timestamp', 'Show the current Unix timestamp', async ({ reply }) => reply(String(Math.floor(Date.now() / 1000))));
+  command('countdown', 'Calculate days until a date (YYYY-MM-DD)', async ({ reply, args }) => { const d = new Date(`${args[0]}T00:00:00Z`); if (!args[0] || Number.isNaN(d.getTime()) || !/^\d{4}-\d{2}-\d{2}$/.test(args[0])) return reply(`Use: ${PREFIX}countdown 2027-01-01`); reply(`${Math.ceil((d.getTime() - Date.now()) / 86400000)} days from now (UTC date calculation).`); });
+  command('isprime', 'Check whether an integer is prime', async ({ reply, args }) => { const n = Number(args[0]); if (!Number.isSafeInteger(n) || n < 0 || n > 1000000000) return reply(`Use: ${PREFIX}isprime 97`); let prime = n >= 2; for (let i = 2; prime && i * i <= n; i++) if (n % i === 0) prime = false; reply(prime ? `${n} is prime.` : `${n} is not prime.`); });
+  command('factorial', 'Calculate factorial for an integer from 0 to 170', async ({ reply, args }) => { const n = Number(args[0]); if (!Number.isInteger(n) || n < 0 || n > 170) return reply(`Use: ${PREFIX}factorial 10 (0–170)`); let result = 1n; for (let i = 2n; i <= BigInt(n); i++) result *= i; reply(result.toString()); });
+  command('fibonacci', 'Show the first N Fibonacci numbers (max 50)', async ({ reply, args }) => { const n = Number(args[0] || 10); if (!Number.isInteger(n) || n < 1 || n > 50) return reply(`Use: ${PREFIX}fibonacci 10`); const a = [0n, 1n]; while (a.length < n) a.push(a[a.length - 1] + a[a.length - 2]); reply(a.slice(0, n).map(String).join(', ')); });
+  command('bmi', 'Calculate BMI from kilograms and metres', async ({ reply, args }) => { const kg = Number(args[0]), m = Number(args[1]); if (!Number.isFinite(kg) || !Number.isFinite(m) || kg <= 0 || m <= 0 || m > 3) return reply(`Use: ${PREFIX}bmi 70 1.75 (informational only)`); reply(`BMI: ${(kg / (m * m)).toFixed(1)}. This is a rough screening measure, not a diagnosis.`); });
+  command('helpme', 'Show how to use the bot', async ({ reply }) => reply(`Use ${PREFIX}menu for the command menu. Use ${PREFIX}ai <question> for the AI assistant. Group tools require the bot to have suitable admin permissions.`));
+}
